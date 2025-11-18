@@ -1,0 +1,28 @@
+# Build artifacts
+bin/
+dist/
+*.exe
+
+# Go build cache
+.cache/
+
+# Test artifacts
+coverage.out
+coverage.html
+*.test
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*.log

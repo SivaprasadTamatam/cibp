@@ -1,0 +1,164 @@
+// User management service schemas
+schema UserService {
+    version: 1.0.0
+    namespace: com.example.userservice
+    description: "User management service message definitions"
+    id: 1001
+}
+
+// User roles enumeration
+enum UserRole {
+    UNKNOWN = 0
+    GUEST = 1
+    USER = 2
+    MODERATOR = 3
+    ADMIN = 4
+    SUPER_ADMIN = 5
+}
+
+// Account status enumeration
+enum AccountStatus {
+    UNKNOWN = 0
+    ACTIVE = 1
+    SUSPENDED = 2
+    PENDING_VERIFICATION = 3
+    DELETED = 4
+}
+
+// Basic user information
+struct User {
+    1: uint64 user_id
+    2: string username
+    3: string email
+    4: optional string full_name
+    5: UserRole role = USER
+    6: AccountStatus status = ACTIVE
+    7: uint64 created_at        // Unix timestamp
+    8: optional uint64 last_login
+    9: repeated string tags
+    10: optional bytes profile_picture
+    11: optional UserPreferences preferences
+}
+
+// User preference settings
+struct UserPreferences {
+    1: string timezone = "UTC"
+    2: string language = "en"
+    3: bool email_notifications = true
+    4: bool sms_notifications = false
+    5: bool marketing_emails = false
+    6: float32 ui_scale = 1.0
+    7: string theme = "light"
+}
+
+// User address information
+struct Address {
+    1: string street
+    2: string city
+    3: string state_province
+    4: string postal_code
+    5: string country
+    6: optional float64 latitude
+    7: optional float64 longitude
+}
+
+// Extended user profile
+struct UserProfile {
+    1: User user
+    2: repeated Address addresses
+    3: optional string bio
+    4: optional string website
+    5: repeated string social_links
+    6: optional uint32 age
+    7: optional string phone_number
+}
+
+// API Request/Response Messages
+
+// Create user request
+struct CreateUserRequest {
+    1: string username
+    2: string email
+    3: string password
+    4: optional string full_name
+    5: optional UserRole role = USER
+    6: optional bool send_welcome_email = true
+}
+
+// Create user response
+struct CreateUserResponse {
+    1: bool success
+    2: optional User user
+    3: optional string error_message
+    4: optional uint32 error_code
+}
+
+// Get user request
+struct GetUserRequest {
+    1: uint64 user_id
+    2: optional bool include_profile = false
+    3: optional bool include_preferences = false
+}
+
+// Get user response
+struct GetUserResponse {
+    1: bool success
+    2: optional User user
+    3: optional UserProfile profile
+    4: optional string error_message
+    5: optional uint32 error_code
+}
+
+// Update user request
+struct UpdateUserRequest {
+    1: uint64 user_id
+    2: optional string email
+    3: optional string full_name
+    4: optional UserRole role
+    5: optional AccountStatus status
+    6: optional UserPreferences preferences
+}
+
+// Update user response
+struct UpdateUserResponse {
+    1: bool success
+    2: optional User updated_user
+    3: optional string error_message
+    4: optional uint32 error_code
+}
+
+// Delete user request
+struct DeleteUserRequest {
+    1: uint64 user_id
+    2: bool permanent = false
+    3: optional string reason
+}
+
+// Delete user response  
+struct DeleteUserResponse {
+    1: bool success
+    2: optional string error_message
+    3: optional uint32 error_code
+}
+
+// List users request
+struct ListUsersRequest {
+    1: optional uint32 page = 1
+    2: optional uint32 page_size = 50
+    3: optional string sort_by = "created_at"
+    4: optional string sort_order = "desc"
+    5: optional UserRole filter_role
+    6: optional AccountStatus filter_status
+    7: optional string search_query
+}
+
+// List users response
+struct ListUsersResponse {
+    1: bool success
+    2: repeated User users
+    3: uint32 total_count
+    4: uint32 page
+    5: uint32 page_size
+    6: optional string error_message
+    7: optional uint32 error_code
+}

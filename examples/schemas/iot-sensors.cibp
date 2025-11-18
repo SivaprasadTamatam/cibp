@@ -1,0 +1,208 @@
+// IoT sensor data schemas
+schema IoTSensors {
+    version: 1.2.0
+    namespace: com.iot.sensors
+    description: "IoT sensor data collection and monitoring"
+    id: 2001
+}
+
+// Sensor types enumeration
+enum SensorType {
+    UNKNOWN = 0
+    TEMPERATURE = 1
+    HUMIDITY = 2
+    PRESSURE = 3
+    LIGHT = 4
+    MOTION = 5
+    PROXIMITY = 6
+    ACCELERATION = 7
+    GPS = 8
+    CAMERA = 9
+    MICROPHONE = 10
+    AIR_QUALITY = 11
+    SOIL_MOISTURE = 12
+    WATER_LEVEL = 13
+}
+
+// Sensor status enumeration
+enum SensorStatus {
+    UNKNOWN = 0
+    ONLINE = 1
+    OFFLINE = 2
+    MAINTENANCE = 3
+    ERROR = 4
+    LOW_BATTERY = 5
+}
+
+// Data quality enumeration
+enum DataQuality {
+    UNKNOWN = 0
+    EXCELLENT = 1
+    GOOD = 2
+    FAIR = 3
+    POOR = 4
+    INVALID = 5
+}
+
+// Basic sensor information
+struct Sensor {
+    1: string sensor_id
+    2: SensorType sensor_type
+    3: string device_model
+    4: string firmware_version
+    5: SensorStatus status
+    6: uint64 last_seen        // Unix timestamp
+    7: optional float32 battery_level
+    8: optional Location location
+    9: repeated string tags
+    10: optional SensorConfig config
+}
+
+// Sensor configuration
+struct SensorConfig {
+    1: uint32 sampling_rate     // Samples per minute
+    2: uint32 reporting_interval // Minutes between reports
+    3: optional float32 threshold_min
+    4: optional float32 threshold_max
+    5: bool alert_enabled = true
+    6: optional string calibration_data
+}
+
+// Geographic location
+struct Location {
+    1: float64 latitude
+    2: float64 longitude
+    3: optional float32 altitude
+    4: optional float32 accuracy   // Meters
+    5: optional string address
+}
+
+// Generic sensor reading
+struct SensorReading {
+    1: string sensor_id
+    2: uint64 timestamp         // Unix timestamp with microseconds
+    3: float64 value
+    4: optional string unit
+    5: DataQuality quality
+    6: optional float32 confidence
+    7: optional bytes raw_data
+}
+
+// Batch of sensor readings (for efficient transmission)
+struct SensorBatch {
+    1: string sensor_id
+    2: uint64 batch_timestamp
+    3: uint32 sequence_number
+    4: repeated SensorReading readings
+    5: optional string compression_type
+    6: optional bytes metadata
+}
+
+// Environmental sensor data (multi-value)
+struct EnvironmentalReading {
+    1: string sensor_id
+    2: uint64 timestamp
+    3: optional float32 temperature     // Celsius
+    4: optional float32 humidity        // Percentage
+    5: optional float32 pressure        // kPa
+    6: optional uint32 light_level      // Lux
+    7: optional float32 air_quality_index
+    8: DataQuality quality
+}
+
+// Motion/acceleration sensor data
+struct MotionReading {
+    1: string sensor_id
+    2: uint64 timestamp
+    3: float32 acceleration_x   // m/s²
+    4: float32 acceleration_y
+    5: float32 acceleration_z
+    6: optional float32 gyro_x  // rad/s
+    7: optional float32 gyro_y
+    8: optional float32 gyro_z
+    9: bool motion_detected
+    10: DataQuality quality
+}
+
+// GPS tracking data
+struct GPSReading {
+    1: string sensor_id
+    2: uint64 timestamp
+    3: float64 latitude
+    4: float64 longitude
+    5: optional float32 altitude
+    6: optional float32 speed           // m/s
+    7: optional float32 heading         // Degrees
+    8: float32 accuracy                 // Meters
+    9: uint32 satellite_count
+    10: DataQuality quality
+}
+
+// Image/camera sensor data
+struct ImageReading {
+    1: string sensor_id
+    2: uint64 timestamp
+    3: bytes image_data
+    4: string image_format              // "jpeg", "png", etc.
+    5: uint32 width
+    6: uint32 height
+    7: optional string encoding         // Base64, etc.
+    8: optional bytes metadata          // EXIF data
+    9: DataQuality quality
+}
+
+// Audio sensor data
+struct AudioReading {
+    1: string sensor_id
+    2: uint64 timestamp
+    3: bytes audio_data
+    4: string audio_format              // "wav", "mp3", etc.
+    5: uint32 sample_rate              // Hz
+    6: uint32 duration                 // Milliseconds
+    7: optional float32 noise_level    // dB
+    8: DataQuality quality
+}
+
+// Alert/notification messages
+struct SensorAlert {
+    1: string alert_id
+    2: string sensor_id
+    3: uint64 timestamp
+    4: string alert_type               // "threshold", "offline", "battery", etc.
+    5: string severity                 // "low", "medium", "high", "critical"
+    6: string message
+    7: optional float64 trigger_value
+    8: optional float64 threshold_value
+    9: bool acknowledged = false
+}
+
+// Device heartbeat/status update
+struct DeviceHeartbeat {
+    1: string device_id
+    2: uint64 timestamp
+    3: SensorStatus status
+    4: optional float32 battery_level
+    5: optional float32 signal_strength
+    6: optional uint32 memory_usage     // Percentage
+    7: optional float32 cpu_usage       // Percentage
+    8: optional uint32 uptime           // Seconds
+    9: repeated string active_sensors
+}
+
+// Aggregated sensor statistics
+struct SensorStats {
+    1: string sensor_id
+    2: uint64 period_start
+    3: uint64 period_end
+    4: uint32 reading_count
+    5: float64 avg_value
+    6: float64 min_value
+    7: float64 max_value
+    8: optional float64 std_deviation
+    9: repeated float64 percentiles    // [p50, p90, p95, p99]
+    10: uint32 quality_excellent_count
+    11: uint32 quality_good_count
+    12: uint32 quality_fair_count
+    13: uint32 quality_poor_count
+    14: uint32 quality_invalid_count
+}
