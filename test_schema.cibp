@@ -1,0 +1,571 @@
+schema ECommercePlatform {
+	version: "2.1.5"
+	namespace: "commerce.platform"
+	id: 42
+
+	// User management structures
+	struct User {
+		1: uint64 user_id
+		2: string username
+		3: string email
+		4: optional string phone_number
+		5: UserProfile profile
+		6: UserPreferences preferences
+		7: AccountStatus status
+		8: int64 created_at
+		9: optional int64 last_login
+		10: SecurityInfo security
+	}
+
+	struct UserProfile {
+		1: string first_name
+		2: string last_name
+		3: optional string display_name
+		4: optional string bio
+		5: optional string avatar_url
+		6: Address shipping_address
+		7: optional Address billing_address
+		8: int32 age
+		9: Gender gender
+		10: repeated string languages
+	}
+
+	struct UserPreferences {
+		1: bool email_notifications
+		2: bool sms_notifications
+		3: bool push_notifications
+		4: Currency preferred_currency
+		5: string timezone
+		6: Theme theme_preference
+		7: repeated Category favorite_categories
+		8: optional PaymentMethod default_payment
+	}
+
+	struct SecurityInfo {
+		1: bool two_factor_enabled
+		2: optional string recovery_email
+		3: repeated LoginSession active_sessions
+		4: int32 failed_login_attempts
+		5: optional int64 lockout_until
+	}
+
+	struct LoginSession {
+		1: string session_id
+		2: string ip_address
+		3: string user_agent
+		4: int64 created_at
+		5: int64 last_activity
+		6: bool is_mobile
+	}
+
+	struct Address {
+		1: string street_line1
+		2: optional string street_line2
+		3: string city
+		4: string state_province
+		5: string postal_code
+		6: string country_code
+		7: optional float64 latitude
+		8: optional float64 longitude
+		9: bool is_verified
+	}
+
+	// Product and catalog structures
+	struct Product {
+		1: uint64 product_id
+		2: string sku
+		3: string name
+		4: string description
+		5: repeated string image_urls
+		6: ProductPricing pricing
+		7: ProductInventory inventory
+		8: repeated ProductVariant variants
+		9: Category category
+		10: repeated Tag tags
+		11: ProductMetrics metrics
+		12: bool is_active
+		13: int64 created_at
+		14: int64 updated_at
+	}
+
+	struct ProductPricing {
+		1: float64 base_price
+		2: Currency currency
+		3: optional float64 sale_price
+		4: optional int64 sale_start
+		5: optional int64 sale_end
+		6: repeated TierPricing bulk_pricing
+		7: float64 cost_price
+		8: float64 margin_percent
+	}
+
+	struct TierPricing {
+		1: int32 min_quantity
+		2: float64 unit_price
+		3: float64 discount_percent
+	}
+
+	struct ProductInventory {
+		1: int32 available_quantity
+		2: int32 reserved_quantity
+		3: int32 reorder_point
+		4: int32 max_stock_level
+		5: repeated WarehouseStock warehouse_locations
+		6: bool track_inventory
+		7: InventoryMethod method
+	}
+
+	struct WarehouseStock {
+		1: string warehouse_id
+		2: string location_code
+		3: int32 quantity
+		4: optional int64 last_updated
+	}
+
+	struct ProductVariant {
+		1: string variant_id
+		2: string name
+		3: repeated VariantAttribute attributes
+		4: optional ProductPricing pricing_override
+		5: ProductInventory inventory
+		6: optional string image_url
+		7: bool is_default
+	}
+
+	struct VariantAttribute {
+		1: string name
+		2: string value
+		3: AttributeType type
+	}
+
+	struct ProductMetrics {
+		1: float64 average_rating
+		2: int32 total_reviews
+		3: int32 total_sales
+		4: int32 view_count
+		5: int32 wishlist_count
+		6: optional float64 conversion_rate
+	}
+
+	// Order and transaction structures
+	struct Order {
+		1: string order_id
+		2: uint64 customer_id
+		3: repeated OrderItem items
+		4: OrderSummary summary
+		5: Address shipping_address
+		6: optional Address billing_address
+		7: PaymentInfo payment
+		8: ShippingInfo shipping
+		9: OrderStatus status
+		10: repeated OrderStatusHistory status_history
+		11: int64 created_at
+		12: optional int64 completed_at
+		13: optional string notes
+	}
+
+	struct OrderItem {
+		1: uint64 product_id
+		2: optional string variant_id
+		3: int32 quantity
+		4: float64 unit_price
+		5: float64 total_price
+		6: optional float64 discount_amount
+		7: optional string discount_code
+		8: ProductSnapshot product_snapshot
+	}
+
+	struct ProductSnapshot {
+		1: string name
+		2: string sku
+		3: optional string image_url
+		4: string description
+		5: repeated VariantAttribute selected_attributes
+	}
+
+	struct OrderSummary {
+		1: float64 subtotal
+		2: float64 tax_amount
+		3: float64 shipping_cost
+		4: float64 discount_amount
+		5: float64 total_amount
+		6: Currency currency
+		7: repeated FeeBreakdown fees
+	}
+
+	struct FeeBreakdown {
+		1: string fee_type
+		2: string description
+		3: float64 amount
+		4: bool is_taxable
+	}
+
+	struct PaymentInfo {
+		1: string payment_id
+		2: PaymentMethod method
+		3: PaymentStatus status
+		4: float64 amount
+		5: Currency currency
+		6: optional string transaction_id
+		7: optional string gateway_reference
+		8: repeated PaymentAttempt attempts
+		9: optional RefundInfo refund
+	}
+
+	struct PaymentAttempt {
+		1: int64 timestamp
+		2: PaymentStatus result
+		3: optional string error_code
+		4: optional string error_message
+		5: string gateway_used
+	}
+
+	struct RefundInfo {
+		1: string refund_id
+		2: float64 amount
+		3: RefundReason reason
+		4: int64 processed_at
+		5: RefundStatus status
+	}
+
+	struct ShippingInfo {
+		1: string carrier
+		2: string service_level
+		3: optional string tracking_number
+		4: float64 estimated_cost
+		5: optional int64 estimated_delivery
+		6: optional int64 shipped_at
+		7: optional int64 delivered_at
+		8: ShippingStatus status
+		9: repeated ShippingEvent tracking_events
+	}
+
+	struct ShippingEvent {
+		1: int64 timestamp
+		2: string location
+		3: string description
+		4: ShippingEventType event_type
+	}
+
+	struct OrderStatusHistory {
+		1: OrderStatus status
+		2: int64 timestamp
+		3: optional string notes
+		4: optional string changed_by
+	}
+
+	// Review and rating system
+	struct Review {
+		1: string review_id
+		2: uint64 product_id
+		3: uint64 user_id
+		4: int32 rating
+		5: optional string title
+		6: optional string comment
+		7: repeated string image_urls
+		8: bool is_verified_purchase
+		9: int64 created_at
+		10: ReviewMetrics metrics
+		11: optional ReviewModeration moderation
+	}
+
+	struct ReviewMetrics {
+		1: int32 helpful_votes
+		2: int32 total_votes
+		3: int32 reply_count
+		4: float64 sentiment_score
+	}
+
+	struct ReviewModeration {
+		1: bool is_flagged
+		2: repeated string flag_reasons
+		3: ModerationStatus status
+		4: optional string moderator_notes
+		5: optional int64 reviewed_at
+	}
+
+	// Category and tagging system
+	struct Category {
+		1: uint32 category_id
+		2: string name
+		3: string slug
+		4: optional string description
+		5: optional uint32 parent_category_id
+		6: repeated uint32 child_category_ids
+		7: int32 sort_order
+		8: bool is_active
+		9: CategoryMetrics metrics
+	}
+
+	struct CategoryMetrics {
+		1: int32 product_count
+		2: int32 active_product_count
+		3: float64 average_rating
+		4: int32 total_sales
+	}
+
+	struct Tag {
+		1: uint32 tag_id
+		2: string name
+		3: string color_hex
+		4: TagType type
+		5: int32 usage_count
+		6: bool is_featured
+	}
+
+	// Notification and messaging
+	struct Notification {
+		1: string notification_id
+		2: uint64 user_id
+		3: NotificationType type
+		4: string title
+		5: string message
+		6: optional string action_url
+		7: bool is_read
+		8: Priority priority
+		9: int64 created_at
+		10: optional int64 expires_at
+		11: optional bytes custom_data
+	}
+
+	// Analytics and metrics
+	struct AnalyticsEvent {
+		1: string event_id
+		2: EventType type
+		3: optional uint64 user_id
+		4: string session_id
+		5: int64 timestamp
+		6: repeated EventProperty properties
+		7: DeviceInfo device
+		8: LocationInfo location
+	}
+
+	struct EventProperty {
+		1: string key
+		2: string value
+		3: PropertyType type
+	}
+
+	struct DeviceInfo {
+		1: DeviceType type
+		2: string operating_system
+		3: string browser
+		4: string user_agent
+		5: ScreenResolution resolution
+	}
+
+	struct ScreenResolution {
+		1: int32 width
+		2: int32 height
+		3: int32 pixel_density
+	}
+
+	struct LocationInfo {
+		1: string country_code
+		2: optional string region
+		3: optional string city
+		4: optional float64 latitude
+		5: optional float64 longitude
+		6: optional string timezone
+	}
+
+	// Enums for various status and type fields
+	enum AccountStatus {
+		ACTIVE = 0
+		SUSPENDED = 1
+		PENDING_VERIFICATION = 2
+		DEACTIVATED = 3
+		BANNED = 4
+	}
+
+	enum Gender {
+		NOT_SPECIFIED = 0
+		MALE = 1
+		FEMALE = 2
+		OTHER = 3
+		PREFER_NOT_TO_SAY = 4
+	}
+
+	enum Currency {
+		USD = 0
+		EUR = 1
+		GBP = 2
+		JPY = 3
+		CAD = 4
+		AUD = 5
+		CHF = 6
+		CNY = 7
+		INR = 8
+	}
+
+	enum Theme {
+		LIGHT = 0
+		DARK = 1
+		AUTO = 2
+		HIGH_CONTRAST = 3
+	}
+
+	enum PaymentMethod {
+		CREDIT_CARD = 0
+		DEBIT_CARD = 1
+		PAYPAL = 2
+		APPLE_PAY = 3
+		GOOGLE_PAY = 4
+		BANK_TRANSFER = 5
+		CRYPTOCURRENCY = 6
+		CASH_ON_DELIVERY = 7
+		STORE_CREDIT = 8
+	}
+
+	enum PaymentStatus {
+		PENDING = 0
+		PROCESSING = 1
+		COMPLETED = 2
+		FAILED = 3
+		CANCELLED = 4
+		REFUNDED = 5
+		PARTIALLY_REFUNDED = 6
+	}
+
+	enum RefundReason {
+		CUSTOMER_REQUEST = 0
+		DEFECTIVE_PRODUCT = 1
+		WRONG_ITEM_SENT = 2
+		NOT_AS_DESCRIBED = 3
+		DAMAGED_IN_SHIPPING = 4
+		CANCELLED_ORDER = 5
+		DUPLICATE_ORDER = 6
+		FRAUD_PREVENTION = 7
+	}
+
+	enum RefundStatus {
+		REQUESTED = 0
+		PROCESSING = 1
+		APPROVED = 2
+		COMPLETED = 3
+		DENIED = 4
+	}
+
+	enum OrderStatus {
+		PENDING = 0
+		CONFIRMED = 1
+		PROCESSING = 2
+		SHIPPED = 3
+		OUT_FOR_DELIVERY = 4
+		DELIVERED = 5
+		CANCELLED = 6
+		RETURNED = 7
+		REFUNDED = 8
+	}
+
+	enum ShippingStatus {
+		PENDING = 0
+		LABEL_CREATED = 1
+		PICKED_UP = 2
+		IN_TRANSIT = 3
+		OUT_FOR_DELIVERY = 4
+		DELIVERED = 5
+		DELIVERY_FAILED = 6
+		RETURNED_TO_SENDER = 7
+	}
+
+	enum ShippingEventType {
+		CREATED = 0
+		PICKED_UP = 1
+		IN_TRANSIT = 2
+		ARRIVED_AT_FACILITY = 3
+		DEPARTED_FACILITY = 4
+		OUT_FOR_DELIVERY = 5
+		DELIVERED = 6
+		DELIVERY_ATTEMPTED = 7
+		EXCEPTION = 8
+	}
+
+	enum InventoryMethod {
+		FIFO = 0
+		LIFO = 1
+		AVERAGE_COST = 2
+		SPECIFIC_IDENTIFICATION = 3
+	}
+
+	enum AttributeType {
+		COLOR = 0
+		SIZE = 1
+		MATERIAL = 2
+		STYLE = 3
+		WEIGHT = 4
+		DIMENSION = 5
+		CUSTOM = 6
+	}
+
+	enum ModerationStatus {
+		PENDING = 0
+		APPROVED = 1
+		REJECTED = 2
+		FLAGGED = 3
+		AUTO_APPROVED = 4
+	}
+
+	enum TagType {
+		PROMOTIONAL = 0
+		SEASONAL = 1
+		FEATURE = 2
+		BRAND = 3
+		MATERIAL = 4
+		STYLE = 5
+		CUSTOM = 6
+	}
+
+	enum NotificationType {
+		ORDER_UPDATE = 0
+		PAYMENT_ALERT = 1
+		SHIPPING_NOTIFICATION = 2
+		PROMOTION = 3
+		SECURITY_ALERT = 4
+		PRODUCT_RECOMMENDATION = 5
+		REVIEW_REQUEST = 6
+		NEWSLETTER = 7
+		SYSTEM_MAINTENANCE = 8
+	}
+
+	enum Priority {
+		LOW = 0
+		NORMAL = 1
+		HIGH = 2
+		URGENT = 3
+		CRITICAL = 4
+	}
+
+	enum EventType {
+		PAGE_VIEW = 0
+		PRODUCT_VIEW = 1
+		ADD_TO_CART = 2
+		REMOVE_FROM_CART = 3
+		CHECKOUT_START = 4
+		CHECKOUT_COMPLETE = 5
+		SEARCH = 6
+		FILTER_APPLIED = 7
+		USER_LOGIN = 8
+		USER_LOGOUT = 9
+		REVIEW_SUBMITTED = 10
+		WISHLIST_ADD = 11
+	}
+
+	enum PropertyType {
+		STRING = 0
+		INTEGER = 1
+		FLOAT = 2
+		BOOLEAN = 3
+		DATETIME = 4
+	}
+
+	enum DeviceType {
+		DESKTOP = 0
+		MOBILE = 1
+		TABLET = 2
+		SMART_TV = 3
+		GAME_CONSOLE = 4
+		WEARABLE = 5
+		OTHER = 6
+	}
+}
