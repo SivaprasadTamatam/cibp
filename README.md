@@ -298,10 +298,10 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📞 Support
 
-- 📧 Email: [support@cibp.io](mailto:support@cibp.io)
+- 📧 Email: [support@cbtspv.com](mailto:support@cbtspv.com)
 - 💬 Discussions: [GitHub Discussions](https://github.com/SivaprasadTamatam/cibp/discussions)
 - 🐛 Issues: [GitHub Issues](https://github.com/SivaprasadTamatam/cibp/issues)
-- 📖 Documentation: [docs.cibp.io](https://docs.cibp.io)
+- 📖 Documentation: [docs.cibp.cbtspv.com](https://docs.cibp.cbtspv.com)
 
 ---
 
