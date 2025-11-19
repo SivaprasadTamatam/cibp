@@ -103,19 +103,20 @@ func main() {
 			fmt.Printf("📝 Writing %s (%d bytes)\n", outputPath, len(file.Content))
 		}
 
-		err := os.MkdirAll(filepath.Dir(outputPath), 0755)
-		if err != nil {
-			log.Fatalf("Failed to create directory: %v", err)
+		// Create output directory if it doesn't exist
+		outputDir := filepath.Dir(outputPath)
+		if err := os.MkdirAll(outputDir, 0755); err != nil {
+			log.Fatalf("Failed to create output directory: %v", err)
 		}
 
-		err = os.WriteFile(outputPath, file.Content, 0644)
+		err := os.WriteFile(outputPath, file.Content, 0644)
 		if err != nil {
-			log.Fatalf("Failed to write file: %v", err)
+			log.Fatalf("Failed to write file %s: %v", outputPath, err)
 		}
 	}
 
 	if *verbose {
-		fmt.Printf("✅ Code generation completed successfully!\n")
+		fmt.Printf("\n✅ Generated %d files successfully!\n", len(files))
 	} else {
 		fmt.Printf("Generated %d files in %s\n", len(files), *output)
 	}

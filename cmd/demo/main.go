@@ -5,7 +5,7 @@ import (
 	"log"
 	"reflect"
 
-	"github.com/SivaprasadTamatam/cibp"
+	"github.com/SivaprasadTamatam/cibp/pkg/cibp"
 )
 
 // Example message types

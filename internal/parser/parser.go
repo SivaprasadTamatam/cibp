@@ -70,6 +70,11 @@ func ParseSchemaFile(filename string) (*ParsedSchema, error) {
 	defer file.Close()
 
 	scanner := bufio.NewScanner(file)
+	return parseWithScanner(scanner)
+}
+
+// parseWithScanner parses schema using a provided scanner
+func parseWithScanner(scanner *bufio.Scanner) (*ParsedSchema, error) {
 	parser := &schemaParser{
 		scanner: scanner,
 		line:    0,
@@ -120,7 +125,17 @@ func (p *schemaParser) parse() (*ParsedSchema, error) {
 			if err != nil {
 				return nil, err
 			}
+		} else if line == "}" {
+			// End of schema block - this is expected
+			continue
+		} else if line != "" {
+			return nil, fmt.Errorf("line %d: unexpected declaration: %s", p.line, line)
 		}
+	}
+
+	// Validate the parsed schema
+	if err := p.validateSchema(schema); err != nil {
+		return nil, fmt.Errorf("schema validation failed: %v", err)
 	}
 
 	return schema, nil
@@ -145,7 +160,7 @@ func (p *schemaParser) parseSchemaDecl(schema *ParsedSchema, line string) error 
 
 	schema.Name = matches[1]
 
-	// Parse schema properties
+	// Parse everything inside the schema block
 	for p.nextLine() {
 		line := strings.TrimSpace(p.current)
 		if line == "}" {
@@ -155,19 +170,38 @@ func (p *schemaParser) parseSchemaDecl(schema *ParsedSchema, line string) error 
 			continue
 		}
 
-		if strings.HasPrefix(line, "version:") {
-			schema.Version = p.parseProperty(line, "version")
-		} else if strings.HasPrefix(line, "namespace:") {
-			schema.Namespace = p.parseProperty(line, "namespace")
-		} else if strings.HasPrefix(line, "description:") {
-			schema.Description = p.parseProperty(line, "description")
-		} else if strings.HasPrefix(line, "id:") {
-			idStr := p.parseProperty(line, "id")
-			id, err := strconv.ParseUint(idStr, 10, 16)
-			if err != nil {
-				return fmt.Errorf("line %d: invalid schema ID: %v", p.line, err)
+		// Parse schema properties and nested declarations
+		if strings.Contains(line, ":") {
+			// This is a schema property
+			if strings.HasPrefix(line, "version:") {
+				schema.Version = p.parseProperty(line, "version")
+			} else if strings.HasPrefix(line, "namespace:") {
+				schema.Namespace = p.parseProperty(line, "namespace")
+			} else if strings.HasPrefix(line, "description:") {
+				schema.Description = p.parseProperty(line, "description")
+			} else if strings.HasPrefix(line, "id:") {
+				idStr := p.parseProperty(line, "id")
+				id, err := strconv.ParseUint(idStr, 10, 16)
+				if err != nil {
+					return fmt.Errorf("line %d: invalid schema ID: %v", p.line, err)
+				}
+				schema.ID = uint16(id)
 			}
-			schema.ID = uint16(id)
+		} else if strings.HasPrefix(line, "struct ") {
+			err := p.parseStruct(schema, line)
+			if err != nil {
+				return err
+			}
+		} else if strings.HasPrefix(line, "enum ") {
+			err := p.parseEnum(schema, line)
+			if err != nil {
+				return err
+			}
+		} else if strings.HasPrefix(line, "import ") {
+			err := p.parseImport(schema, line)
+			if err != nil {
+				return err
+			}
 		}
 	}
 
@@ -331,5 +365,76 @@ func (p *schemaParser) parseEnum(schema *ParsedSchema, line string) error {
 	}
 
 	schema.Enums = append(schema.Enums, enumDef)
+	return nil
+}
+
+// validateSchema checks the parsed schema for consistency and errors
+func (p *schemaParser) validateSchema(schema *ParsedSchema) error {
+	if schema.Name == "" {
+		return fmt.Errorf("schema name is required")
+	}
+	if schema.Version == "" {
+		return fmt.Errorf("schema version is required")
+	}
+	if schema.Namespace == "" {
+		return fmt.Errorf("schema namespace is required")
+	}
+
+	// Check for duplicate struct names
+	structNames := make(map[string]bool)
+	for _, structDef := range schema.Structs {
+		if structNames[structDef.Name] {
+			return fmt.Errorf("duplicate struct name: %s", structDef.Name)
+		}
+		structNames[structDef.Name] = true
+
+		// Check for duplicate field numbers within structs
+		fieldNumbers := make(map[uint16]string)
+		fieldNames := make(map[string]bool)
+		for _, field := range structDef.Fields {
+			if existingField, exists := fieldNumbers[field.Number]; exists {
+				return fmt.Errorf("struct %s: duplicate field number %d (fields %s and %s)",
+					structDef.Name, field.Number, existingField, field.Name)
+			}
+			fieldNumbers[field.Number] = field.Name
+
+			if fieldNames[field.Name] {
+				return fmt.Errorf("struct %s: duplicate field name: %s", structDef.Name, field.Name)
+			}
+			fieldNames[field.Name] = true
+
+			// Validate field number range
+			if field.Number == 0 || field.Number > 65535 {
+				return fmt.Errorf("struct %s: field %s has invalid number %d (must be 1-65535)",
+					structDef.Name, field.Name, field.Number)
+			}
+		}
+	}
+
+	// Check for duplicate enum names
+	enumNames := make(map[string]bool)
+	for _, enumDef := range schema.Enums {
+		if enumNames[enumDef.Name] {
+			return fmt.Errorf("duplicate enum name: %s", enumDef.Name)
+		}
+		enumNames[enumDef.Name] = true
+
+		// Check for duplicate enum values
+		enumValues := make(map[int32]string)
+		enumValueNames := make(map[string]bool)
+		for _, value := range enumDef.Values {
+			if existingValue, exists := enumValues[value.Value]; exists {
+				return fmt.Errorf("enum %s: duplicate value %d (names %s and %s)",
+					enumDef.Name, value.Value, existingValue, value.Name)
+			}
+			enumValues[value.Value] = value.Name
+
+			if enumValueNames[value.Name] {
+				return fmt.Errorf("enum %s: duplicate value name: %s", enumDef.Name, value.Name)
+			}
+			enumValueNames[value.Name] = true
+		}
+	}
+
 	return nil
 }
